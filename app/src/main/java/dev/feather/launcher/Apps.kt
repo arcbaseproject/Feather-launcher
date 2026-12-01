@@ -46,20 +46,28 @@ object Apps {
     var iconPx = 0
 
     private lateinit var ctx: Context
+    private val main = Handler(Looper.getMainLooper())
+    private val reload = Runnable { load() }
+
+    /** One app update fires several callbacks; requery once after they settle. */
+    private fun scheduleLoad() {
+        main.removeCallbacks(reload)
+        main.postDelayed(reload, 300)
+    }
 
     fun init(context: Context) {
         if (::ctx.isInitialized) return
         ctx = context.applicationContext
         launcherApps = ctx.getSystemService(LauncherApps::class.java)
         launcherApps.registerCallback(object : LauncherApps.Callback() {
-            override fun onPackageRemoved(p: String, u: UserHandle) = load()
-            override fun onPackageAdded(p: String, u: UserHandle) = load()
-            override fun onPackageChanged(p: String, u: UserHandle) = load()
-            override fun onPackagesAvailable(p: Array<String>, u: UserHandle, r: Boolean) = load()
-            override fun onPackagesUnavailable(p: Array<String>, u: UserHandle, r: Boolean) = load()
-            override fun onPackagesSuspended(p: Array<String>, u: UserHandle) = load()
-            override fun onPackagesUnsuspended(p: Array<String>, u: UserHandle) = load()
-        }, Handler(Looper.getMainLooper()))
+            override fun onPackageRemoved(p: String, u: UserHandle) = scheduleLoad()
+            override fun onPackageAdded(p: String, u: UserHandle) = scheduleLoad()
+            override fun onPackageChanged(p: String, u: UserHandle) = scheduleLoad()
+            override fun onPackagesAvailable(p: Array<String>, u: UserHandle, r: Boolean) = scheduleLoad()
+            override fun onPackagesUnavailable(p: Array<String>, u: UserHandle, r: Boolean) = scheduleLoad()
+            override fun onPackagesSuspended(p: Array<String>, u: UserHandle) = scheduleLoad()
+            override fun onPackagesUnsuspended(p: Array<String>, u: UserHandle) = scheduleLoad()
+        }, main)
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
             addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
@@ -69,7 +77,7 @@ object Apps {
             addAction(Intent.ACTION_LOCALE_CHANGED)
         }
         ctx.registerReceiver(object : BroadcastReceiver() {
-            override fun onReceive(c: Context, i: Intent) = load()
+            override fun onReceive(c: Context, i: Intent) = scheduleLoad()
         }, filter, Context.RECEIVER_NOT_EXPORTED)
         load()
     }

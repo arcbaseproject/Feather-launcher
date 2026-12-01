@@ -6,7 +6,7 @@
 
 It looks like stock Android, asks for one permission (to uninstall apps) and has no network code.
 
-![Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&logoColor=white)
+![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
 ![Permissions](https://img.shields.io/badge/permissions-1-blue)
 ![Internet](https://img.shields.io/badge/internet-none-critical)

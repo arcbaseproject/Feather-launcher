@@ -17,12 +17,12 @@ android {
 
     defaultConfig {
         applicationId = "dev.feather.launcher"
-        // 33: OnBackInvokedCallback (targetSdk 37 never calls onBackPressed).
-        minSdk = 33
+        // 31: system_neutral colors and per-app night mode. Back uses OnBackInvokedCallback on 33+, onBackPressed below.
+        minSdk = 31
         targetSdk = 37
         testInstrumentationRunner = "dev.feather.launcher.LauncherUiTest"
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.3.1"
     }
 
     signingConfigs {

@@ -19,6 +19,7 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.net.Uri
 import android.view.animation.PathInterpolator
+import android.os.Build
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -94,7 +95,8 @@ class MainActivity : Activity() {
     private var drawerOpen = false
     // One worker: icon rasterizing is the only off-main work.
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
-    private val back = android.window.OnBackInvokedCallback { closeDrawer(animate) }
+    // Created only on 33+: the interface does not exist below. 31-32 use onBackPressed.
+    private val back = if (Build.VERSION.SDK_INT >= 33) android.window.OnBackInvokedCallback { closeDrawer(animate) } else null
     private val onApps = {
         if (::undo.isInitialized) undo.visibility = View.GONE
         updateFolderHover(null, null)
@@ -273,6 +275,13 @@ class MainActivity : Activity() {
         else if (hasWindowFocus()) showPage(0) // Home pressed while on home
     }
 
+    // Called only below 33 (targetSdk 37). Home never finishes on back.
+    @Deprecated("Back on 31-32")
+    @android.annotation.SuppressLint("GestureBackNavigation") // 33+ is handled by `back`
+    override fun onBackPressed() {
+        if (drawerOpen) closeDrawer(animate)
+    }
+
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
         out.putBoolean("drawer", drawerOpen)
@@ -385,14 +394,14 @@ class MainActivity : Activity() {
             val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(light, light)
         }
-        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back)
+        if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, back!!)
         if (settings.getBoolean(Prefs.FOCUS, false) && search.requestFocus()) window.insetsController?.show(WindowInsets.Type.ime())
     }
 
     private fun closeDrawer(anim: Boolean) {
         if (!drawerOpen) return
         drawerOpen = false
-        onBackInvokedDispatcher.unregisterOnBackInvokedCallback(back)
+        if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.unregisterOnBackInvokedCallback(back!!)
         window.insetsController?.hide(WindowInsets.Type.ime())
         window.insetsController?.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS)
         search.clearFocus()
